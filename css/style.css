@@ -173,8 +173,24 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 /* ---------- Projetos ---------- */
 .works { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 1fr); gap: 20px; }
 .work-feature { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: clamp(20px, 3vw, 36px); align-items: center; background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: clamp(16px, 2.4vw, 28px); }
-.work-feature { grid-column: 1; }
-.work-next { grid-column: 2; grid-row: 1 / span 2; }
+/* Carrossel: a faixa rola de lado (dedo, trackpad ou arrastando com o mouse) e encaixa em um projeto por vez */
+.carousel { display: grid; grid-template-rows: 1fr auto; gap: 14px; min-width: 0; }
+.carousel-track { display: flex; gap: 20px; min-width: 0; border-radius: 20px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.carousel-track::-webkit-scrollbar { display: none; }
+.carousel-track > .work-feature { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; }
+.carousel-track.dragging { scroll-snap-type: none; cursor: grabbing; user-select: none; }
+.carousel-nav { display: flex; align-items: center; gap: 8px; }
+.carousel-nav[hidden], .carousel-btn[hidden] { display: none; }
+.carousel-dots { display: flex; margin-right: auto; }
+.carousel-dots button { width: 32px; height: 44px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; }
+.carousel-dots button::before { content: ""; width: 10px; height: 10px; border-radius: 999px; background: var(--muted); opacity: .6; transition: width .3s ease, background .3s ease, opacity .3s ease; }
+.carousel-dots button:hover::before { opacity: 1; }
+.carousel-dots button[aria-current="true"]::before { width: 26px; background: var(--ink); opacity: 1; }
+.carousel-btn { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); color: var(--ink); cursor: pointer; transition: background .2s ease, color .2s ease; }
+.carousel-btn:hover { background: var(--ink); color: var(--surface); }
+.carousel-btn svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.carousel-btn .i-play, .carousel-btn.paused .i-pause { display: none; }
+.carousel-btn.paused .i-play { display: inline; }
 .work-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 .btn-line { border: 1px solid var(--ink); color: var(--ink); justify-self: start; margin-top: 6px; }
 .btn-line:hover { background: var(--ink); color: var(--surface); }
@@ -192,7 +208,7 @@ body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-a
 .work-next strong { font-family: var(--display); font-size: clamp(24px, 2.4vw, 30px); line-height: 1.1; text-wrap: balance; }
 .work-next .go { font-weight: 600; color: var(--glow); }
 .badge { justify-self: start; font-family: var(--mono); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 3px 10px; }
-@media (max-width: 1060px) { .works { grid-template-columns: 1fr; } .work-feature, .work-next { grid-column: auto; grid-row: auto; } }
+@media (max-width: 1060px) { .works { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 760px) { .work-feature { grid-template-columns: 1fr; } }
 
 /* ---------- Planos ---------- */

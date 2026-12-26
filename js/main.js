@@ -136,6 +136,127 @@ if (!reduce && "IntersectionObserver" in window) {
   });
 }
 
+// ===== Carrossel de projetos =====
+// A rolagem é a nativa do navegador; aqui ficam a troca automática, os botões e o arrastar com o mouse.
+const carousel = document.getElementById("carousel");
+const track = carousel?.querySelector(".carousel-track");
+const slides = track ? [...track.children] : [];
+if (slides.length > 1) {
+  const INTERVALO = 6000; // tempo de cada projeto na tela, em ms
+  const controls = carousel.querySelector(".carousel-nav");
+  const playBtn = controls.querySelector("[data-play]");
+  const offset = (i) => slides[i].offsetLeft - slides[0].offsetLeft;
+  const nearest = () => slides.reduce((best, _, i) =>
+    Math.abs(offset(i) - track.scrollLeft) < Math.abs(offset(best) - track.scrollLeft) ? i : best, 0);
+
+  let current = 0;
+  let playing = !reduce;
+  let hovering = false;
+  let visible = false;
+  let drag = null;
+  let dragged = false;
+  let timer, settle;
+
+  // Uma bolinha por projeto
+  const dots = slides.map((slide, i) => {
+    slide.setAttribute("role", "group");
+    slide.setAttribute("aria-label", `Projeto ${i + 1} de ${slides.length}`);
+    const dot = document.createElement("button");
+    dot.type = "button";
+    dot.setAttribute("aria-label", `Ver projeto ${i + 1}: ${slide.querySelector("h3").textContent}`);
+    dot.addEventListener("click", () => goTo(i));
+    return dot;
+  });
+  controls.querySelector(".carousel-dots").append(...dots);
+
+  const mark = () => dots.forEach((d, i) => d.setAttribute("aria-current", String(i === current)));
+
+  function goTo(i) {
+    current = (i + slides.length) % slides.length;
+    track.scrollTo({ left: offset(current), behavior: reduce ? "auto" : "smooth" });
+    mark();
+    schedule();
+  }
+
+  // Só avança sozinho com o carrossel na tela e ninguém lendo ou mexendo nele
+  function schedule() {
+    clearTimeout(timer);
+    if (!playing) return;
+    timer = setTimeout(() => {
+      const busy = hovering || drag || !visible || document.hidden || carousel.querySelector(":focus-visible");
+      if (busy) schedule(); else goTo(current + 1);
+    }, INTERVALO);
+  }
+
+  // Quando a rolagem para, atualiza a bolinha e volta a encaixar
+  function onSettle() {
+    clearTimeout(settle);
+    settle = setTimeout(() => {
+      if (drag) return;
+      track.classList.remove("dragging");
+      current = nearest();
+      mark();
+    }, 150);
+  }
+  track.addEventListener("scroll", () => { onSettle(); schedule(); }, { passive: true });
+
+  controls.querySelector("[data-prev]").addEventListener("click", () => goTo(current - 1));
+  controls.querySelector("[data-next]").addEventListener("click", () => goTo(current + 1));
+  playBtn.addEventListener("click", () => {
+    playing = !playing;
+    playBtn.classList.toggle("paused", !playing);
+    playBtn.setAttribute("aria-label", playing ? "Pausar a troca automática" : "Retomar a troca automática");
+    schedule();
+  });
+  playBtn.hidden = reduce;
+
+  carousel.addEventListener("pointerenter", (e) => { if (e.pointerType === "mouse") hovering = true; });
+  carousel.addEventListener("pointerleave", () => { hovering = false; schedule(); });
+
+  // Arrastar com o mouse (no celular o dedo já rola a faixa)
+  track.addEventListener("dragstart", (e) => e.preventDefault());
+  track.addEventListener("pointerdown", (e) => {
+    if (e.pointerType !== "mouse" || e.button !== 0) return;
+    drag = { x: e.clientX, left: track.scrollLeft, from: nearest() };
+  });
+  addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x;
+    if (!dragged && Math.abs(dx) < 6) return;
+    dragged = true;
+    track.classList.add("dragging");
+    track.scrollLeft = drag.left - dx;
+  });
+  const endDrag = (e) => {
+    if (!drag) return;
+    const { x, from } = drag;
+    drag = null;
+    if (!dragged) return;
+    setTimeout(() => { dragged = false; }, 50); // depois do clique que vem junto ao soltar
+    const dx = e.clientX - x;
+    const step = Math.abs(dx) > 60 ? -Math.sign(dx) : 0;
+    goTo(Math.min(slides.length - 1, Math.max(0, from + step)));
+    onSettle();
+  };
+  addEventListener("pointerup", endDrag);
+  addEventListener("pointercancel", endDrag);
+  // Soltar o arrasto em cima de um link não deve abrir o site
+  track.addEventListener("click", (e) => { if (dragged) e.preventDefault(); }, true);
+
+  if ("IntersectionObserver" in window) {
+    new IntersectionObserver((entries) => {
+      visible = entries.at(-1).isIntersecting;
+      if (!visible) return;
+      // Carrega os próximos prints antes de aparecerem
+      track.querySelectorAll("img").forEach((img) => { img.loading = "eager"; });
+      schedule();
+    }, { threshold: 0.4 }).observe(carousel);
+  }
+
+  controls.hidden = false;
+  mark();
+}
+
 // ===== Página de exemplo que "se monta" =====
 const blocks = [...document.querySelectorAll(".blk")];
 if (blocks.length && !reduce) {
